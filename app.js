@@ -1,7 +1,3 @@
-// ============================================================
-//  Roomwalker — app.js
-//  Three.js 3D room designer frontend
-// ============================================================
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -9,20 +5,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const API_BASE = 'http://localhost:8000';
 
-// ─── State ────────────────────────────────────────────────
 let roomData = null;
 let furnitureItems = [];
 let selectedMesh = null;
 let isWalkthrough = false;
 let loadingProducts = new Set();
 
-// Drag state
 let isDragging = false;
 let dragMesh = null;
 let dragOffset = new THREE.Vector3();
 let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-// Walkthrough (FPS) state
 const moveState = { forward: false, back: false, left: false, right: false };
 const fpsClock = new THREE.Clock();
 const fpsVelocity = new THREE.Vector3();
@@ -30,7 +23,6 @@ let fpsPitch = 0;
 let fpsYaw = 0;
 let pointerLocked = false;
 
-// ─── DOM refs ─────────────────────────────────────────────
 const canvas         = document.getElementById('scene');
 const loadingOverlay = document.getElementById('loading-overlay');
 const loadingText    = document.getElementById('loading-text');
@@ -46,7 +38,6 @@ const ambientSlider  = document.getElementById('ambient-slider');
 const warmthSlider   = document.getElementById('warmth-slider');
 const accentSliderEl = document.getElementById('accent-slider');
 
-// ─── Three.js setup ───────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -73,7 +64,6 @@ const gltfLoader = new GLTFLoader();
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-// ─── Lights ───────────────────────────────────────────────
 const ambientLight = new THREE.AmbientLight(0xfff4e0, 0.65);
 scene.add(ambientLight);
 
@@ -98,7 +88,6 @@ accentLight.position.set(-2, 2.5, -2);
 accentLight.castShadow = false;
 scene.add(accentLight);
 
-// ─── Resize handler ───────────────────────────────────────
 function resizeRenderer() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -109,7 +98,6 @@ function resizeRenderer() {
   }
 }
 
-// ─── Furniture colour palette ─────────────────────────────
 const FURNITURE_COLORS = [
   0xC9A97A, 0x8B7355, 0xD4B896, 0xA0876A,
   0x7A9E87, 0x6B8FA3, 0xB8977E, 0x9E8B6B,
@@ -117,7 +105,6 @@ const FURNITURE_COLORS = [
 const FURNITURE_EMISSIVE = 0x000000;
 const SELECTED_EMISSIVE  = 0xD97706;
 
-// ─── Material helpers ─────────────────────────────────────
 function makeMaterial(colorIndex) {
   return new THREE.MeshStandardMaterial({
     color: FURNITURE_COLORS[colorIndex % FURNITURE_COLORS.length],
@@ -129,7 +116,6 @@ function makeMaterial(colorIndex) {
 }
 
 function kelvinToRGB(k) {
-  // Approximate colour temperature to RGB
   k = k / 100;
   let r, g, b;
   if (k <= 66) {
@@ -144,7 +130,6 @@ function kelvinToRGB(k) {
   return new THREE.Color(r / 255, g / 255, b / 255);
 }
 
-// ─── Room builder ─────────────────────────────────────────
 let roomGroup = null;
 let furnitureMeshes = []; // [{mesh, data}]
 
@@ -177,7 +162,6 @@ function buildRoom(data) {
   const rd = data.room.depth  || 4;
   const rh = 2.8;
 
-  // ── Floor ──
   const floorGeo = new THREE.PlaneGeometry(rw, rd, 20, 20);
   const floorMat = new THREE.MeshStandardMaterial({
     color: 0xD4C9B5,
@@ -189,14 +173,12 @@ function buildRoom(data) {
   floor.receiveShadow = true;
   roomGroup.add(floor);
 
-  // ── Subtle floor grid ──
   const gridHelper = new THREE.GridHelper(Math.max(rw, rd), Math.max(rw, rd) * 2, 0xC0B8A8, 0xC0B8A8);
   gridHelper.position.y = 0.002;
   gridHelper.material.opacity = 0.25;
   gridHelper.material.transparent = true;
   roomGroup.add(gridHelper);
 
-  // ── Walls ──
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xF0EBE3, roughness: 0.9, metalness: 0 });
 
   function makeWall(w, h, d, px, py, pz, rx = 0, ry = 0) {
@@ -214,7 +196,6 @@ function buildRoom(data) {
   makeWall(wt, rh, rd, -rw / 2, rh / 2, 0, 0, Math.PI / 2); // left
   makeWall(wt, rh, rd,  rw / 2, rh / 2, 0, 0, Math.PI / 2); // right
 
-  // ── Ceiling ──
   const ceilGeo = new THREE.PlaneGeometry(rw, rd);
   const ceilMat = new THREE.MeshStandardMaterial({ color: 0xF5F2EE, roughness: 1, side: THREE.BackSide });
   const ceiling = new THREE.Mesh(ceilGeo, ceilMat);
@@ -222,7 +203,6 @@ function buildRoom(data) {
   ceiling.position.y = rh;
   roomGroup.add(ceiling);
 
-  // ── Skirting boards ──
   const skirtMat = new THREE.MeshStandardMaterial({ color: 0xE8E0D4, roughness: 0.6 });
   function makeSkirt(w, d, px, pz, ry = 0) {
     const geo = new THREE.BoxGeometry(w, 0.08, d);
@@ -236,7 +216,6 @@ function buildRoom(data) {
   makeSkirt(wt, rd, -rw / 2, 0, Math.PI / 2);
   makeSkirt(wt, rd,  rw / 2, 0, Math.PI / 2);
 
-  // ── Ceiling light fixture ──
   const fixtureGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.08, 16);
   const fixtureMat = new THREE.MeshStandardMaterial({ color: 0xF0EBE3, roughness: 0.3, metalness: 0.5 });
   const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
@@ -247,13 +226,11 @@ function buildRoom(data) {
   pendantLight.position.set(0, rh - 0.15, 0);
   roomGroup.add(pendantLight);
 
-  // ── Furniture ──
   furnitureItems.forEach((item, i) => {
     const fw = item.width || 0.8;
     const fd = item.depth || 0.6;
     const fh = guessFurnitureHeight(item.name);
 
-    // Centre the room around origin: items come in [0..rw] x [0..rd]
     const fx = (item.x || 0) - rw / 2;
     const fz = (item.y || 0) - rd / 2;
 
@@ -261,7 +238,6 @@ function buildRoom(data) {
     group.position.set(fx, 0, fz);
     group.rotation.y = THREE.MathUtils.degToRad(item.rotation || 0);
 
-    // Main body
     const bodyGeo = new THREE.BoxGeometry(fw, fh, fd);
     const bodyMat = makeMaterial(i);
     const body = new THREE.Mesh(bodyGeo, bodyMat);
@@ -270,29 +246,24 @@ function buildRoom(data) {
     body.receiveShadow = true;
     group.add(body);
 
-    // Legs (for tables/chairs)
     if (needsLegs(item.name)) {
       addLegs(group, fw, fd, fh);
     }
 
-    // Shadow catcher
     body.userData = { furnitureIndex: i, isFurniture: true };
     group.userData = { furnitureIndex: i, isFurniture: true, itemData: item };
 
     roomGroup.add(group);
     furnitureMeshes.push({ mesh: group, body, data: item, index: i });
 
-    // Floating label
     addLabel(group, item.name, fh + 0.12);
   });
 
-  // ── Reposition camera ──
   const maxDim = Math.max(rw, rd);
   camera.position.set(0, maxDim * 0.7, maxDim * 0.9);
   controls.target.set(0, 0.6, 0);
   controls.update();
 
-  // Apply light data if present
   applyLightData(data.lights);
 }
 
@@ -333,7 +304,6 @@ function addLegs(group, fw, fd, fh) {
 }
 
 function addLabel(parent, text, yOffset) {
-  // Canvas texture label
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 48;
   const ctx = cv.getContext('2d');
@@ -379,7 +349,6 @@ function applyLightData(lights) {
   });
 }
 
-// ─── Labels always face camera ─────────────────────────────
 function updateLabels() {
   if (!roomGroup) return;
   roomGroup.traverse(obj => {
@@ -389,9 +358,7 @@ function updateLabels() {
   });
 }
 
-// ─── Selection ─────────────────────────────────────────────
 function selectFurniture(meshGroup, index) {
-  // Deselect previous
   furnitureMeshes.forEach(({ body }) => {
     if (body.material) body.material.emissive.setHex(FURNITURE_EMISSIVE);
     if (body.material) body.material.emissiveIntensity = 0;
@@ -419,7 +386,6 @@ function deselectAll() {
   productPanel.innerHTML = '';
 }
 
-// ─── Product panel ─────────────────────────────────────────
 function showProductPanel(item, index) {
   rightSidebar.classList.add('visible');
   emptyState.style.display = 'none';
@@ -489,7 +455,6 @@ function renderProductContent(data, index) {
   `;
 }
 
-// ─── Generate room ─────────────────────────────────────────
 async function generateRoom(prompt) {
   if (!prompt) return;
 
@@ -520,14 +485,12 @@ async function generateRoom(prompt) {
   }
 }
 
-// ─── Drag to reposition furniture ──────────────────────────
 function getIntersectedFurniture(event) {
   const rect = canvas.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
 
-  // Collect all furniture meshes to test against
   const targets = [];
   furnitureMeshes.forEach(({ mesh }) => {
     mesh.traverse(obj => { if (obj.isMesh && !obj.userData.isLabel) targets.push(obj); });
@@ -536,13 +499,11 @@ function getIntersectedFurniture(event) {
   const hits = raycaster.intersectObjects(targets);
   if (!hits.length) return null;
 
-  // Walk up to find the group with furnitureIndex
   let obj = hits[0].object;
   while (obj && obj.userData.furnitureIndex === undefined) obj = obj.parent;
   return obj || null;
 }
 
-// ─── Mouse / touch interaction ─────────────────────────────
 let mouseDownPos = { x: 0, y: 0 };
 let mouseMovedFar = false;
 
@@ -558,7 +519,6 @@ canvas.addEventListener('mousedown', e => {
   dragMesh = obj;
   controls.enabled = false;
 
-  // Find drag offset on drag plane y=0
   const rect = canvas.getBoundingClientRect();
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -593,7 +553,6 @@ canvas.addEventListener('mouseup', e => {
   if (isWalkthrough) return;
 
   if (isDragging && dragMesh) {
-    // Validate placement
     if (roomData) {
       const rw = roomData.room.width;
       const rd = roomData.room.depth;
@@ -624,7 +583,6 @@ canvas.addEventListener('mouseup', e => {
   }
 });
 
-// Right-click to rotate selected furniture
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
   if (selectedMesh) {
@@ -632,7 +590,6 @@ canvas.addEventListener('contextmenu', e => {
   }
 });
 
-// ─── Walkthrough mode ──────────────────────────────────────
 walkthroughBtn.addEventListener('click', () => {
   if (isWalkthrough) {
     exitWalkthrough();
@@ -647,7 +604,6 @@ function enterWalkthrough() {
   walkthroughHint.style.display = 'block';
   controls.enabled = false;
 
-  // Position camera at eye level inside room
   const rw = roomData ? roomData.room.width : 4;
   const rd = roomData ? roomData.room.depth : 4;
   camera.position.set(0, 1.65, rd / 2 - 0.5);
@@ -668,7 +624,6 @@ function exitWalkthrough() {
   document.exitPointerLock();
   moveState.forward = moveState.back = moveState.left = moveState.right = false;
 
-  // Reset to orbit view
   const rw = roomData ? roomData.room.width : 4;
   const rd = roomData ? roomData.room.depth : 4;
   camera.position.set(0, rw * 0.7, rd * 0.9);
@@ -724,7 +679,6 @@ function updateFPS(dt) {
   camera.position.add(dir);
   camera.position.y = 1.65; // Lock to eye height
 
-  // Clamp inside room
   if (roomData) {
     const hw = roomData.room.width / 2 - 0.2;
     const hd = roomData.room.depth / 2 - 0.2;
@@ -733,7 +687,6 @@ function updateFPS(dt) {
   }
 }
 
-// ─── Lighting sliders ──────────────────────────────────────
 ambientSlider.addEventListener('input', () => {
   ambientLight.intensity = parseFloat(ambientSlider.value) / 100 * 1.5;
 });
@@ -749,7 +702,6 @@ accentSliderEl.addEventListener('input', () => {
   accentLight.intensity = parseFloat(accentSliderEl.value) / 100 * 1.5;
 });
 
-// Mood presets
 document.querySelectorAll('.mood-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const preset = btn.dataset.preset;
@@ -772,7 +724,6 @@ document.querySelectorAll('.mood-btn').forEach(btn => {
   });
 });
 
-// ─── Prompt chips ─────────────────────────────────────────
 document.querySelectorAll('.prompt-chip').forEach(chip => {
   chip.addEventListener('click', () => {
     promptInput.value = chip.dataset.prompt || '';
@@ -780,7 +731,6 @@ document.querySelectorAll('.prompt-chip').forEach(chip => {
   });
 });
 
-// Generate button
 generateBtn.addEventListener('click', () => {
   const p = promptInput.value.trim();
   if (!p) {
@@ -795,7 +745,6 @@ promptInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') generateBtn.click();
 });
 
-// ─── Loading helpers ──────────────────────────────────────
 function showLoading(msg) {
   loadingText.textContent = msg || 'Loading…';
   loadingOverlay.style.display = 'flex';
@@ -809,7 +758,6 @@ function setStatus(msg) {
   statusMsg.textContent = msg;
 }
 
-// ─── Render loop ──────────────────────────────────────────
 const clock = new THREE.Clock();
 
 function animate() {
@@ -828,9 +776,7 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// ─── Init ────────────────────────────────────────────────
 function init() {
-  // Check for prompt passed from landing page
   const params = new URLSearchParams(window.location.search);
   const autoPrompt = params.get('prompt');
 
@@ -839,7 +785,6 @@ function init() {
     generateRoom(autoPrompt);
   } else {
     setStatus('Ready. Describe a room to get started.');
-    // Show a default empty room
     buildRoom({
       room: { width: 4, depth: 4, style_prompt: 'empty room' },
       furniture: [],

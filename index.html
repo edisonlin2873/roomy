@@ -1,0 +1,226 @@
+ <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roomwalker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --bg-card: #F3F1EC;
+      --bg-card-hi: #EDEAE4;
+      --border: #E0DCD5;
+      --text: #1A1814;
+      --text-sub: #6B6560;
+      --accent: #D97706;
+      --accent-hi: #B45309;
+      --accent-lo: #F59E0B;
+      --accent-bg: #FEF3C7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+    }
+    .fade-in { animation: fadeIn 0.6s ease both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.28s ease; }
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      z-index: 20;
+      border-bottom: 1px solid var(--border);
+      background: rgba(250, 249, 246, 0.92);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: "Space Grotesk", sans-serif; font-weight: 700; }
+    .tagline { color: var(--text-sub); font-size: 13px; }
+    .hero {
+      min-height: 88vh;
+      display: grid;
+      place-items: center;
+      padding: 110px 20px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 56px 0 0;
+      background-image: radial-gradient(circle, rgba(200, 196, 188, 0.9) 0.9px, transparent 0.9px);
+      background-size: 24px 24px;
+      opacity: 0.4;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+      pointer-events: none;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 860px; text-align: center; }
+    h1, h2, h3 { font-family: "Space Grotesk", sans-serif; margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.1; margin-bottom: 14px; }
+    h1 .accent { color: var(--accent); }
+    .sub { color: var(--text-sub); font-size: clamp(0.98rem, 1.7vw, 1.2rem); max-width: 760px; margin: 0 auto 30px; }
+    .prompt-wrap { max-width: 640px; margin: 0 auto; }
+    .prompt-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: box-shadow .2s ease, border-color .2s ease;
+    }
+    .prompt-input:focus { border-color: var(--accent-lo); box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.15); }
+    .chips { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-card-hi);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .chip:hover { background: var(--accent-bg); border-color: var(--accent-lo); color: var(--accent-hi); }
+    .cta {
+      margin-top: 16px;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--accent);
+      cursor: pointer;
+      transition: transform .2s ease, background-color .2s ease;
+    }
+    .cta:hover { transform: translateY(-1px); background: var(--accent-hi); }
+    .features {
+      max-width: 1060px;
+      margin: 0 auto 70px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h3 { margin-top: 10px; font-size: 1.1rem; }
+    .card p { color: var(--text-sub); font-size: .95rem; margin-bottom: 0; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--text-sub);
+      font-size: 14px;
+    }
+    @media (max-width: 900px) {
+      .features { grid-template-columns: 1fr; }
+      .tagline { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="fade-in">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 14L7 7h10l3 7M6 14v3a1 1 0 001 1h1m9-4v3a1 1 0 01-1 1h-1M8 18h8" stroke="#D97706" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Roomwalker</span>
+    </div>
+    <div class="tagline">Design your space with AI</div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-content fade-in">
+      <h1>Your room, <span class="accent">designed by AI</span></h1>
+      <p class="sub">Type a room description and get a fully furnished 3D space with real shoppable products in seconds.</p>
+      <div class="prompt-wrap">
+        <input id="landing-prompt" class="prompt-input" placeholder="Try cozy japandi bedroom with warm lighting..." />
+        <div class="chips">
+          <button class="chip" type="button" data-prompt="Cozy japandi bedroom">Cozy japandi bedroom</button>
+          <button class="chip" type="button" data-prompt="Modern home office">Modern home office</button>
+          <button class="chip" type="button" data-prompt="Moody dark living room">Moody dark living room</button>
+        </div>
+        <button id="generate-btn" class="cta" type="button">Generate my room -></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="features fade-in">
+    <article class="card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 20V8l8-4 8 4v12M9 20v-5h6v5" stroke="#D97706" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>AI room planning</h3>
+      <p>Generate layout-aware furniture suggestions tailored to your room prompt.</p>
+    </article>
+    <article class="card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M6 11h12M8 15h8M10 19h4" stroke="#D97706" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <h3>Real shoppable products</h3>
+      <p>Click any object and instantly browse product details and alternatives.</p>
+    </article>
+    <article class="card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 5h18v14H3zM8 9h8v6H8z" stroke="#D97706" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <h3>Live 3D editor</h3>
+      <p>Drag, rotate, relight, and walk through your room in real time.</p>
+    </article>
+  </section>
+
+  <footer>
+    <span class="brand" style="font-size:14px;"><span>Roomwalker</span></span>
+    <span>Built for Jaseci Hackathon</span>
+  </footer>
+
+  <script>
+    const input = document.getElementById("landing-prompt");
+    const btn = document.getElementById("generate-btn");
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        input.value = chip.dataset.prompt || "";
+        input.focus();
+      });
+    });
+    function startApp() {
+      const prompt = input.value.trim();
+      if (!prompt) {
+        input.classList.remove("shake");
+        void input.offsetWidth;
+        input.classList.add("shake");
+        input.focus();
+        return;
+      }
+      window.location.href = "app.html?prompt=" + encodeURIComponent(prompt);
+    }
+    btn.addEventListener("click", startApp);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") startApp();
+    });
+  </script>
+</body>
+</html>
+

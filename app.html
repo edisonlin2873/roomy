@@ -1,0 +1,204 @@
+ <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roomwalker App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --bg-card: #F3F1EC;
+      --bg-card-hi: #EDEAE4;
+      --border: #E0DCD5;
+      --text: #1A1814;
+      --text-sub: #6B6560;
+      --accent: #D97706;
+      --accent-hi: #B45309;
+      --accent-lo: #F59E0B;
+      --accent-bg: #FEF3C7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; color: var(--text); background: var(--bg); overflow: hidden; }
+    h1, h2, h3, .title { font-family: "Space Grotesk", sans-serif; }
+    #topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 100;
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+    }
+    #left-sidebar, #right-sidebar {
+      position: fixed; top: 48px; width: 300px; height: calc(100vh - 48px);
+      background: var(--bg-card); overflow-y: auto; padding: 20px; z-index: 30;
+    }
+    #left-sidebar { left: 0; border-right: 1px solid var(--border); }
+    #right-sidebar {
+      right: 0; border-left: 1px solid var(--border);
+      opacity: 0; transform: translateX(20px); transition: opacity .25s ease, transform .25s ease;
+    }
+    #right-sidebar.visible { opacity: 1; transform: translateX(0); }
+    #scene { position: fixed; top: 48px; left: 300px; right: 300px; width: calc(100vw - 600px); height: calc(100vh - 48px); background: #E8E4DE; display: block; }
+    #dot-grid {
+      position: fixed; top: 48px; left: 300px; right: 300px; height: calc(100vh - 48px);
+      pointer-events: none; z-index: 5; opacity: .3;
+      background-image: radial-gradient(circle, #C8C4BC 0.8px, transparent 0.8px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(ellipse at center, transparent 35%, black 100%);
+    }
+    #walkthrough-btn {
+      position: fixed; top: 64px; right: 320px; z-index: 50;
+      background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px;
+      font-family: "Space Grotesk", sans-serif; font-weight: 700; cursor: pointer;
+    }
+    #walkthrough-hint {
+      position: fixed; top: 108px; right: 320px; z-index: 50; display: none;
+      border: 1px solid var(--border); background: rgba(243, 241, 236, 0.95); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    }
+    #loading-overlay {
+      position: fixed; top: 48px; left: 300px; right: 300px; height: calc(100vh - 48px); z-index: 80;
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+      background: rgba(243, 241, 236, 0.95);
+    }
+    #loading-spinner {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(217, 119, 6, .2); border-top-color: var(--accent); animation: spin .8s linear infinite;
+    }
+    #loading-text { font-size: 14px; color: var(--text-sub); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #vignette {
+      position: fixed; top: 48px; left: 300px; right: 300px; height: calc(100vh - 48px); z-index: 6; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(26,24,20,0.4) 100%);
+    }
+    .section-label {
+      font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px;
+    }
+    .input, .range {
+      width: 100%; margin-bottom: 10px;
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; background: #fff; color: var(--text);
+    }
+    .btn-generate {
+      width: 100%; border: 0; border-radius: 10px; padding: 11px 12px; color: #fff; background: var(--accent);
+      font-family: "Space Grotesk", sans-serif; font-weight: 700; cursor: pointer; transition: transform .2s ease, background-color .2s ease;
+    }
+    .btn-generate:hover { transform: translateY(-1px); background: var(--accent-hi); }
+    .chips, .moods { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip {
+      border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card-hi);
+      color: var(--text-sub); font-size: 12px; padding: 5px 10px; cursor: pointer;
+    }
+    .chip:hover { background: var(--accent-bg); border-color: var(--accent-lo); color: var(--accent-hi); }
+    .status { border-left: 3px solid var(--accent-lo); padding-left: 10px; font-size: 13px; color: var(--text-sub); min-height: 20px; margin-bottom: 14px; }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+    .slider-row { margin-bottom: 10px; }
+    .slider-row label { font-size: 12px; color: var(--text-sub); display: block; margin-bottom: 4px; }
+    input[type=range] {
+      -webkit-appearance: none; appearance: none; height: 7px; border-radius: 999px; border: 1px solid var(--border); padding: 0;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 0;
+    }
+    .price-badge { display: inline-block; background: var(--accent-bg); color: var(--accent-hi); border-radius: 999px; padding: 3px 10px; font-weight: 600; margin: 8px 0; }
+    .buy-btn {
+      width: 100%; border: 0; border-radius: 8px; background: var(--accent); color: #fff;
+      font-family: "Space Grotesk", sans-serif; font-weight: 700; padding: 10px 12px; cursor: pointer;
+    }
+    .alt-card {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); padding: 10px; display: flex; gap: 10px; margin-top: 8px;
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .alt-card:hover { transform: translateY(-2px); border-color: var(--accent-lo); }
+    .alt-card img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; background: #fff; }
+    .empty-state { min-height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; color: var(--text-sub); text-align: center; }
+    @media (max-width: 1200px) {
+      #left-sidebar, #right-sidebar { width: 260px; }
+      #scene, #dot-grid, #vignette, #loading-overlay { left: 260px; right: 260px; width: calc(100vw - 520px); }
+      #walkthrough-btn, #walkthrough-hint { right: 280px; }
+    }
+    @media (max-width: 900px) {
+      #right-sidebar { display: none; }
+      #scene, #dot-grid, #vignette, #loading-overlay { right: 0; width: calc(100vw - 260px); }
+      #walkthrough-btn, #walkthrough-hint { right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top bar -->
+  <header id="topbar">
+    <!-- Logo left, room name center, actions right -->
+    <div style="display:flex;align-items:center;gap:8px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 14L7 7h10l3 7M6 14v3a1 1 0 001 1h1m9-4v3a1 1 0 01-1 1h-1M8 18h8" stroke="#D97706" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <strong class="title">Roomwalker</strong>
+    </div>
+    <div class="title" style="font-weight:600;">Live Room Designer</div>
+    <div style="color:var(--text-sub);font-size:13px;">Design your space with AI</div>
+  </header>
+
+  <!-- Left sidebar -->
+  <aside id="left-sidebar">
+    <!-- Prompt input + Generate button -->
+    <p class="section-label">Room Prompt</p>
+    <input id="prompt-input" class="input" placeholder="Describe your room..." />
+    <div class="chips">
+      <!-- 3 prompt chips -->
+      <button class="chip prompt-chip" type="button" data-prompt="Cozy bedroom">Cozy bedroom</button>
+      <button class="chip prompt-chip" type="button" data-prompt="Home office">Home office</button>
+      <button class="chip prompt-chip" type="button" data-prompt="Modern living room">Modern living room</button>
+    </div>
+    <button id="generate-btn" class="btn-generate" type="button">Generate</button>
+    <!-- Status message -->
+    <p id="status-msg" class="status">Ready.</p>
+    <!-- Divider -->
+    <hr class="divider" />
+    <!-- Lighting section: 3 sliders -->
+    <p class="section-label">Lighting</p>
+    <div class="slider-row"><label for="ambient-slider">Ambient</label><input id="ambient-slider" class="range" type="range" min="0" max="100" value="65" /></div>
+    <div class="slider-row"><label for="warmth-slider">Warmth</label><input id="warmth-slider" class="range" type="range" min="2200" max="6500" value="4200" /></div>
+    <div class="slider-row"><label for="accent-slider">Accent</label><input id="accent-slider" class="range" type="range" min="0" max="100" value="45" /></div>
+    <!-- Mood presets: 3 pill buttons -->
+    <p class="section-label">Mood Presets</p>
+    <div class="moods">
+      <button class="chip mood-btn" type="button" data-preset="golden">Golden Hour</button>
+      <button class="chip mood-btn" type="button" data-preset="daylight">Daylight</button>
+      <button class="chip mood-btn" type="button" data-preset="night">Night Lamp</button>
+    </div>
+  </aside>
+
+  <!-- Canvas -->
+  <canvas id="scene"></canvas>
+  <div id="dot-grid"></div>
+
+  <!-- Walkthrough button (floating top-right of canvas) -->
+  <button id="walkthrough-btn">Walk through</button>
+
+  <!-- Walkthrough exit hint -->
+  <div id="walkthrough-hint">Press ESC to exit walkthrough</div>
+
+  <!-- Right sidebar -->
+  <aside id="right-sidebar">
+    <!-- Empty state when nothing selected -->
+    <div id="empty-state" class="empty-state">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M3 13l2-5h14l2 5M5 13v4h2m10-4v4h2M7 17h10" stroke="#9C9690" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Click any object to view product info</span>
+    </div>
+    <!-- Product panel populated by JS -->
+    <div id="product-panel"></div>
+  </aside>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay">
+    <div id="loading-spinner"></div>
+    <div id="loading-text">Analyzing your space...</div>
+  </div>
+
+  <!-- Vignette overlay on canvas -->
+  <div id="vignette"></div>
+  <script type="importmap">
+    {   
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.155.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
